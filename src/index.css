@@ -710,3 +710,129 @@ code {
     opacity: 1;
   }
 }
+
+
+/* Shared by both layouts */
+
+.hero-section h1 {
+  font-size: clamp(3.5rem, 7vw, 5rem);
+  text-align: center;
+}
+
+.hero-section .hero-role {
+  font-family: "Workbench", sans-serif;
+  font-size: clamp(1.5rem, 3.5vw, 2.5rem);
+  text-align: center;
+  filter: drop-shadow(0px 5px 5px rgba(66, 0, 110, 0.314));
+}
+
+.poppins {
+  font-family: "Poppins", sans-serif;
+  font-size: 1.2em;
+}
+
+.see-work {
+  display: block;
+  min-height: 44px;
+  margin: 0 auto;
+  padding: 0 1rem;
+  border: 0;
+  background: none;
+  color: rgb(101, 1, 168);
+  font-family: "Jersey 10", sans-serif;
+  font-size: 1.8rem;
+}
+
+.see-work i {
+  margin-left: 0.4rem;
+  animation: nudge 1.8s ease-in-out infinite;
+}
+
+@keyframes nudge {
+  50% {
+    transform: translateY(0.3rem);
+  }
+}
+
+/* Only the words can be clicked, so a layer never covers the links under it */
+.drift,
+.pinned {
+  pointer-events: none;
+}
+
+.drift .project-description-sm,
+.pinned > div {
+  pointer-events: auto;
+}
+
+.project-title-link {
+  text-decoration: none;
+  color: rgb(49, 5, 79);
+}
+
+.project-title {
+  display: inline-block;
+  transition: transform 0.3s ease-in-out;
+}
+
+.project-title:hover {
+  transform: scale(1.015);
+}
+
+p.project-kind {
+  margin: 0;
+  padding: 0;
+  font-family: "Workbench", sans-serif;
+  font-size: 1.6rem;
+  line-height: 1.2;
+}
+
+.project-links {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.project-links .contact-button,
+.project-links .cv-button {
+  min-height: 44px;
+  margin: 0.75rem 0.75rem 0.75rem 0;
+}
+
+.footer {
+  padding-top: 25vh;
+  text-align: center;
+}
+
+.footer h2 {
+  margin-bottom: 2rem;
+  font-size: 3rem;
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1rem clamp(1rem, 6vw, 5rem);
+}
+
+.footer-links a {
+  padding: 1rem;
+  font-size: 3rem;
+  line-height: 1;
+  color: rgb(106, 6, 183);
+  filter: drop-shadow(0px 5px 5px rgba(66, 0, 110, 0.247));
+}
+
+:focus-visible {
+  outline: 3px solid rgb(101, 1, 168);
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
