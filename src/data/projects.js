@@ -10,6 +10,7 @@ import highlightsDesktop from "../public/images/projects/highlights-desktop.png"
 import highlightsLaptop from "../public/images/projects/highlights-laptop.png";
 import highlightsMobile from "../public/images/projects/highlights-mobile.png";
 import highlightsTablet from "../public/images/projects/highlights-tablet.png";
+import loopClip from "../public/images/projects/loop-workouts-clip.webp";
 import loopDesktop from "../public/images/projects/loop-workouts-desktop.webp";
 import loopLaptop from "../public/images/projects/loop-workouts-laptop.webp";
 import loopMobile from "../public/images/projects/loop-workouts-mobile.webp";
@@ -24,14 +25,17 @@ import retroLaptop from "../public/images/projects/retro-mashup-mayhem-laptop.pn
 /**
  * The projects, in the order they're shown. To add one, add it here: both layouts follow.
  *
+ * - `world`: what's run through behind it, from world/worlds.js.
  * - `tech`: keys from tech.js.
  * - `site` and `code`: leave one out and its button isn't shown.
  * - `mockups`: any of desktop, laptop, tablet and mobile. A phone shows `mobile`, or `laptop`
  *   if there isn't one.
+ * - `clip`: optional, ten frames of the phone's app running, one above the other.
  */
 export const PROJECTS = [
   {
     title: "Loop Workouts",
+    world: "gym",
     kind: "Workout Timer App",
     description:
       "A workout timer that remembers what you lifted. It runs the whole workout, reps and rests included, then shows you what to beat next time. It works offline, syncs between devices and has a 3D demo for every built-in exercise. Free while in beta.",
@@ -43,9 +47,11 @@ export const PROJECTS = [
       tablet: loopTablet,
       mobile: loopMobile,
     },
+    clip: loopClip,
   },
   {
     title: "The Marlborough Playhouse",
+    world: "play",
     kind: "Play Café Website",
     description:
       "A playful website for an indoor play café in Marlborough. Events come straight from the café's booking system, so they're always up to date, and you can book without leaving the site.",
@@ -61,6 +67,7 @@ export const PROJECTS = [
   },
   {
     title: "Family Hub",
+    world: "kitchen",
     kind: "Household Planner",
     description:
       "Plan a week of meals from your own recipes and get one shopping list, sorted by aisle. The family's todos and bills live there too, shared between everyone's phones.",
@@ -76,6 +83,7 @@ export const PROJECTS = [
   },
   {
     title: "Retro Mashup Mayhem",
+    world: "neon",
     kind: "Classic Platform Game",
     description:
       "Pixel art, synthesised sound effects and tricky platforming that hark back to the golden age of arcade games, with lost heroes to rescue and trophies to collect. Winner of a Code Institute hackathon.",
@@ -86,6 +94,7 @@ export const PROJECTS = [
   },
   {
     title: "Nick's Barbershop",
+    world: "barber",
     kind: "Website & Booking System",
     description:
       "Customers can book, edit and cancel their own appointments, with confirmation by email. Barbers have an admin panel to manage the day and contact customers.",
@@ -100,6 +109,7 @@ export const PROJECTS = [
   },
   {
     title: "Highlights",
+    world: "seaside",
     kind: "Social Network",
     description:
       "A photo sharing platform for the best moment of your day. Inspired by the Five Minute Journal, it lets you share your highlights and connect with others.",

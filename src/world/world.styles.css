@@ -1,0 +1,17 @@
+.world {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+
+.world-page {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+}
+
+.world-ground {
+  z-index: 2;
+}

@@ -1,0 +1,196 @@
+.device {
+  position: relative;
+  transition:
+    transform 0.7s cubic-bezier(0.22, 1.2, 0.36, 1),
+    opacity 0.25s;
+}
+
+.device img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* On a phone, where there's only the one, it pops up */
+.single-device:not(.on) .device {
+  transform: translateY(40%) rotate(6deg);
+  opacity: 0;
+}
+
+/* A dark screen over the picture's own, which goes out to switch it on */
+.device-screen,
+.device-clip {
+  position: absolute;
+}
+
+.device-screen {
+  background: #0a0a0f;
+}
+
+.device-desktop .device-screen {
+  inset: 1.3% 1.3% 25.3% 1%;
+}
+
+.device-tablet .device-screen {
+  inset: 3.9% 19.7% 6.1% 27%;
+  border-radius: 2%;
+}
+
+.device-mobile .device-screen {
+  inset: 4% 22% 4% 21.5%;
+  border-radius: 9% / 4.5%;
+}
+
+.device-lid .device-screen {
+  inset: 2.7% 17.8% 19.3% 20.3%;
+}
+
+.on .device-screen {
+  animation: switch-on 0.45s 0.1s both;
+}
+
+.on .device-tablet .device-screen {
+  animation-delay: 0.2s;
+}
+
+.on .device-mobile .device-screen {
+  animation-delay: 0.3s;
+}
+
+.on .device-lid .device-screen {
+  animation-delay: 0.45s;
+}
+
+/* As an old television does: a bright line, which opens out */
+@keyframes switch-on {
+  0% {
+    clip-path: inset(0);
+    background: #0a0a0f;
+  }
+  25% {
+    clip-path: inset(49% 0);
+    background: #ffffff;
+  }
+  60% {
+    clip-path: inset(0);
+    background: #ffffff;
+    opacity: 0.85;
+  }
+  100% {
+    clip-path: inset(0);
+    background: #ffffff;
+    opacity: 0;
+  }
+}
+
+/* The laptop is its picture twice: the lid, which opens, and the base */
+.device-lid {
+  transform-origin: 50% 82.5%;
+  transition: transform 0.6s cubic-bezier(0.3, 1.2, 0.4, 1);
+}
+
+:not(.on) > .device-laptop .device-lid {
+  transform: perspective(60rem) rotateX(-88deg);
+}
+
+.device-top {
+  clip-path: inset(0 0 17.5% 0);
+}
+
+.device .device-base {
+  position: absolute;
+  top: 0;
+  left: 0;
+  clip-path: inset(82.5% 0 0 0);
+}
+
+/* Frames of the app running, one above the other */
+.device-clip {
+  left: 21.56%;
+  top: 25.79%;
+  width: 56.44%;
+  height: 40.16%;
+  background-size: 100% 1000%;
+  animation: play-clip 10s steps(10) infinite;
+}
+
+@keyframes play-clip {
+  to {
+    background-position-y: 111.111%;
+  }
+}
+
+/* A screen, for a device to stand at the bottom of. Those that stick out at the side don't
+   make the page scroll sideways */
+.device-stage {
+  position: relative;
+  height: 100vh;
+  overflow-x: clip;
+}
+
+/* The row of devices, on the ground. Everything's in ems, so one size changes it all */
+.devices {
+  position: absolute;
+  right: 1.5rem;
+  bottom: calc(min(24px, max(15px, 2.5vh)) * 3.7);
+  width: 57em;
+  height: 30em;
+  font-size: clamp(8.5px, calc((100vw - 40rem) / 57), 17px);
+  pointer-events: none;
+}
+
+.device-standing {
+  position: absolute;
+}
+
+.device-standing.device-desktop {
+  right: 9em;
+  bottom: -0.2em;
+  width: 40em;
+}
+
+.device-standing.device-laptop {
+  right: 14.5em;
+  bottom: -0.9em;
+  width: 28em;
+}
+
+.device-standing.device-tablet {
+  right: 35.5em;
+  bottom: -0.4em;
+  width: 26em;
+}
+
+.device-standing.device-mobile {
+  right: -1em;
+  bottom: -0.3em;
+  width: 14.5em;
+}
+
+.devices-pair .device-standing.device-desktop {
+  right: 18em;
+  width: 36em;
+}
+
+.devices-pair .device-standing.device-laptop {
+  right: -5em;
+  width: 36em;
+}
+
+.single-device {
+  width: 100%;
+  max-width: 28rem;
+  margin: 0 auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .device,
+  .device .device-lid {
+    transform: none !important;
+    opacity: 1 !important;
+  }
+
+  .device-screen {
+    display: none;
+  }
+}

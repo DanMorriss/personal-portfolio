@@ -83,17 +83,18 @@
 
 .project-title-sm {
   padding: 1rem;
-  background-color: #ffffffe6;
-  box-shadow: 20px 20px 60px #ffffff, -20px -20px 60px #ffffff;
+  background-color: #fffffff2;
+  box-shadow: 0 10px 30px #0000002e;
   .project-name {
     font-size: 2.5rem;
   }
 }
 .project-description-sm {
-  padding: 1rem;
-  box-shadow: 20px 20px 60px #ffffff, -20px -20px 60px #ffffff;
+  margin: 0 0.75rem;
+  padding: 0 1rem 0.5rem;
   border-radius: 1rem;
-  background-color: #ffffffc1;
+  background-color: #fffffff2;
+  box-shadow: 0 10px 30px #0000002e;
 
   p {
     font-family: "Jersey 10", sans-serif;
@@ -113,11 +114,4 @@
 
     }
   }
-}
-
-.mockup-sm {
-  display: block;
-  width: 100%;
-  max-width: 28rem;
-  margin: 0 auto;
 }

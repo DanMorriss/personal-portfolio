@@ -1,0 +1,96 @@
+/* On the ground, in front of everything */
+.play-controls {
+  position: fixed;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: max(2px, env(safe-area-inset-bottom));
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  pointer-events: none;
+}
+
+.play-controls button {
+  pointer-events: auto;
+}
+
+/* Under the other thumb */
+.play-arrows {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.play-tip {
+  margin: 0;
+  color: #31054f;
+  font-size: 1.1rem;
+  line-height: 1.2;
+}
+
+.play-tip:not(:empty) {
+  padding: 0.4rem 0.6rem;
+  background: #d8f03c;
+  box-shadow: 0 0 0 3px #1f1033;
+}
+
+/* No room between the buttons on a phone */
+@media (max-width: 767px) {
+  .play-tip {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 0.75rem);
+    max-width: 12rem;
+  }
+}
+
+/* A pixel key, which goes down when it's pressed */
+.play-key {
+  width: 56px;
+  height: 44px;
+  border: 0;
+  background: #ffffff;
+  box-shadow:
+    inset 0 -6px 0 #d5c3e8,
+    0 0 0 3px #1f1033;
+  color: #31054f;
+  font-size: 1.3rem;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.play-key i {
+  transform: translateY(-3px);
+}
+
+.play-key:active {
+  background: #efe2fb;
+  box-shadow:
+    inset 0 3px 0 #d5c3e8,
+    0 0 0 3px #1f1033;
+}
+
+.play-key:active i {
+  transform: translateY(1px);
+}
+
+/* A tennis ball, with how many he has */
+.play-ball {
+  display: inline-block;
+  width: 30px;
+  height: 30px;
+  border: 3px solid #3d5200;
+  border-radius: 30%;
+  background: #d8f03c;
+  color: #1f1033;
+  font-size: 1.2rem;
+  line-height: 24px;
+  transform: translateY(-3px);
+}
+
+.play-key[aria-disabled="true"] .play-ball {
+  opacity: 0.45;
+}
