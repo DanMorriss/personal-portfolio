@@ -781,6 +781,16 @@ code {
   pointer-events: auto;
 }
 
+/* Covered until its world arrives (see edge.js), but not hidden, so screen readers and the Tab
+   key still find it */
+.in-world {
+  clip-path: inset(100%);
+}
+
+.in-world:has(:focus-visible) {
+  clip-path: none !important;
+}
+
 .project-title-link {
   text-decoration: none;
   color: rgb(49, 5, 79);

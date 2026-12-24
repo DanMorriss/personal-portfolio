@@ -124,7 +124,7 @@
    make the page scroll sideways */
 .device-stage {
   position: relative;
-  height: 100vh;
+  height: 100%;
   overflow-x: clip;
 }
 
@@ -179,7 +179,8 @@
 
 .single-device {
   width: 100%;
-  max-width: 28rem;
+  /* So that all of it fits on a phone on its side */
+  max-width: min(28rem, 60vh);
   margin: 0 auto;
 }
 

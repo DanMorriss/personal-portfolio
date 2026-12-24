@@ -13,16 +13,17 @@ import TechStack from "../components/tech-stack/tech-stack.component";
 import { PROFILE } from "../data/profile";
 import { PROJECTS } from "../data/projects";
 import { FLOATING_TECH, TECH } from "../data/tech";
+import InWorld from "../world/in-world.component";
 import World from "../world/world.component";
 
 import "./landing-mobile.styles.css";
 
 // Everything is placed by how far the page has been scrolled, in screens.
 const FIRST_PROJECT = 2.5;
-const EACH_PROJECT = 1.8;
+const EACH_PROJECT = 2;
 /** How long a project's name stays at the top while the rest goes by under it. */
 const PINNED = 0.9;
-const FOOTER = FIRST_PROJECT + EACH_PROJECT * PROJECTS.length - 0.3;
+const FOOTER = FIRST_PROJECT + EACH_PROJECT * PROJECTS.length + 0.1;
 
 /** The world each part is in, run into just before it arrives. */
 const STOPS = [
@@ -128,23 +129,26 @@ function LandingMobile() {
               top={0.2}
               speed={0.3}
             >
-              <div className="project-description-sm">
+              <InWorld
+                world={project.world}
+                className="project-description-sm"
+              >
                 <p>{project.description}</p>
                 <TechStack
                   tech={project.tech}
                   className="project-tech-stack-sm"
                 />
                 <ProjectLinks project={project} />
-              </div>
+              </InWorld>
             </Drift>,
             <ParallaxLayer
               key={project.title}
               sticky={{ start, end: start + PINNED }}
               className="pinned"
             >
-              <div className="project-title-sm">
+              <InWorld world={project.world} className="project-title-sm">
                 <ProjectTitle project={project} />
-              </div>
+              </InWorld>
             </ParallaxLayer>,
           ];
         })}

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { COVERED, cardClip, clipTo } from "./edge";
 import { makeFetch } from "./fetch";
 import { useReducedMotion } from "../hooks/use-reduced-motion";
+import { AddCard } from "./in-world.component";
 import PlayControls from "./play-controls.component";
 import { makeSprites } from "./sprites";
 import { WORLDS, drawWall } from "./worlds";
@@ -19,21 +21,12 @@ const CURLY_BEHIND = 53;
 /** How long they stand before the dogs sit down. */
 const PATIENCE = 900;
 
+/** Far enough off the screen for an edge to be clear of it, and of a card's shadow. */
+const AWAY = 80;
+
 /** How high he jumps when he's told to, and for how long, in milliseconds. */
 const LEAP_HIGH = 32;
 const LEAP_TIME = 620;
-
-/** Where one world gives way to the next: rows of pixels, some further on than others. */
-const RAGGED = [0, 6, 2, 8, 4, 1, 7, 3];
-
-const clipTo = (c, from, to) => {
-  c.beginPath();
-  for (let y = 0; y < c.canvas.height; y += 3) {
-    const jut = RAGGED[(y / 3) % RAGGED.length];
-    c.rect(from + jut, y, to - from, 3);
-  }
-  c.clip();
-};
 
 /**
  * Dan and his dogs running through a world for each part of the page, as it's scrolled. There
@@ -49,10 +42,17 @@ const World = ({ parallax, stops, end, playing, children }) => {
   const behind = useRef(null);
   const front = useRef(null);
   const game = useRef({ playing: false, jump() {}, launch() {} });
+  const cards = useRef(new Map()); // what's in each world: its element, and { world, clip }
   const [balls, setBalls] = useState(0);
   const still = useReducedMotion();
   const jump = useCallback(() => game.current.jump(), []);
   const launch = useCallback(() => game.current.launch(), []);
+  const addCard = useCallback((card, world) => {
+    const all = cards.current;
+    all.set(card, { world });
+    game.current.wake?.();
+    return () => all.delete(card);
+  }, []);
 
   useEffect(() => {
     const page = parallax.current.container.current;
@@ -62,7 +62,7 @@ const World = ({ parallax, stops, end, playing, children }) => {
     const sprites = makeSprites();
 
     let frame = 0;
-    let width, height, floor, runner, speed, wall;
+    let width, height, scale, floor, runner, speed, wall;
     let at = null; // the screen they've reached
     let coast = 0; // how much further they ran after the scrolling stopped, to land a jump
     let facing = 1;
@@ -76,7 +76,7 @@ const World = ({ parallax, stops, end, playing, children }) => {
 
     const measure = () => {
       const small = window.innerWidth < 992 || window.innerHeight < 800;
-      const scale = window.innerWidth < 600 ? 2 : small ? 3 : 4;
+      scale = window.innerWidth < 600 ? 2 : small ? 3 : 4;
       width = Math.ceil(window.innerWidth / scale);
       height = Math.ceil(window.innerHeight / scale);
       floor = height - Math.round(Math.min(24, Math.max(15, height * 0.1)));
@@ -122,6 +122,25 @@ const World = ({ parallax, stops, end, playing, children }) => {
       c.restore();
     };
 
+    /** Covers each card and picture with the worlds either side of its own. */
+    const clipCards = (edges) => {
+      const changed = [];
+      // All measured, then all changed, so the page is only laid out once
+      cards.current.forEach((card, element) => {
+        const i = stops.findIndex(({ world }) => world === card.world);
+        const [from, to] = [edges[i], edges[i + 1]];
+        const away = from > width || to < -10;
+        const clip = away
+          ? COVERED
+          : cardClip(element.getBoundingClientRect(), from, to, scale);
+        if (clip !== card.clip) changed.push([element, card, clip]);
+      });
+      for (const [element, card, clip] of changed) {
+        element.style.clipPath = clip;
+        card.clip = clip;
+      }
+    };
+
     const draw = (now) => {
       const calm = still.matches;
       const time = calm ? 0 : now / 1000;
@@ -133,15 +152,17 @@ const World = ({ parallax, stops, end, playing, children }) => {
 
       sky.clearRect(0, 0, width, height);
       ground.clearRect(0, 0, width, height);
-      stops.forEach(({ world, from }, i) => {
-        const edge = (page) =>
-          calm
-            ? page <= at + 0.2
-              ? -20
-              : width + 20
-            : runner + (page - at) * speed;
-        const left = i ? edge(from) : -20;
-        const right = i < stops.length - 1 ? edge(stops[i + 1].from) : width + 20;
+      const edge = (page) =>
+        calm
+          ? page <= at + 0.2
+            ? -AWAY
+            : width + AWAY
+          : runner + (page - at) * speed;
+      const edges = stops.map(({ from }, i) => (i ? edge(from) : -AWAY));
+      edges.push(width + AWAY);
+      clipCards(edges);
+      stops.forEach(({ world }, i) => {
+        const [left, right] = [edges[i], edges[i + 1]];
         if (right < -10 || left > width) return;
         for (const [c, paint] of [
           [sky, () => WORLDS[world].sky(sky, cam, floor, time)],
@@ -334,7 +355,9 @@ const World = ({ parallax, stops, end, playing, children }) => {
   return (
     <>
       <canvas ref={behind} className="world world-sky" aria-hidden="true" />
-      <div className="world-page">{children}</div>
+      <AddCard.Provider value={addCard}>
+        <div className="world-page">{children}</div>
+      </AddCard.Provider>
       <canvas ref={front} className="world world-ground" aria-hidden="true" />
       {playing && (
         <PlayControls

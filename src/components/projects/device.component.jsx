@@ -1,15 +1,17 @@
 import Image from "react-bootstrap/Image";
 
+import InWorld from "../../world/in-world.component";
+
 import "./device.styles.css";
 
 /**
- * A device with a project on its screen. It arrives, then its screen switches on, once
+ * A device with a project on its screen, only seen in the project's world. It arrives, then its screen switches on, once
  * something round it has the `on` class (see useSeen). A laptop also opens.
  */
-const Device = ({ device, title, src, clip, className }) => {
+const Device = ({ device, title, world, src, clip, className }) => {
   const name = `${title} on a ${device === "mobile" ? "phone" : device}`;
   return (
-    <div className={`device device-${device} ${className}`}>
+    <InWorld world={world} className={`device device-${device} ${className}`}>
       {device === "laptop" ? (
         <>
           <div className="device-lid">
@@ -30,7 +32,7 @@ const Device = ({ device, title, src, clip, className }) => {
           <span className="device-screen" />
         </>
       )}
-    </div>
+    </InWorld>
   );
 };
 

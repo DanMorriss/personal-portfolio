@@ -12,6 +12,7 @@ import ProjectTitle from "../components/projects/project-title.component";
 import TechStack from "../components/tech-stack/tech-stack.component";
 import { PROJECTS } from "../data/projects";
 import { FLOATING_TECH, TECH } from "../data/tech";
+import InWorld from "../world/in-world.component";
 import World from "../world/world.component";
 
 import "./landing-desktop.styles.css";
@@ -100,12 +101,12 @@ function LandingDesktop() {
               sticky={{ start, end: start + PINNED }}
               className="pinned pinned-behind"
             >
-              <div className="project-description">
+              <InWorld world={project.world} className="project-description">
                 <ProjectTitle project={project} />
                 <p className="project-text">{project.description}</p>
                 <TechStack tech={project.tech} className="project-tech-stack" />
                 <ProjectLinks project={project} />
-              </div>
+              </InWorld>
             </ParallaxLayer>,
             ...DEVICE_SPEEDS.filter(([device]) => project.mockups[device]).map(
               ([device, speed]) => (
