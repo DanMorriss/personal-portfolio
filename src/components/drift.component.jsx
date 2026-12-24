@@ -10,7 +10,10 @@ const Drift = ({ at, top, speed, children }) => {
   const start = top + (at - page) * (1 + speed);
   return (
     <ParallaxLayer offset={page} speed={speed} className="drift">
-      <div style={{ position: "relative", top: `${start * 100}vh` }}>
+      <div
+        // Not in vh, which on a phone counts what's under the browser's address bar
+        style={{ position: "relative", height: "100%", top: `${start * 100}%` }}
+      >
         {children}
       </div>
     </ParallaxLayer>
