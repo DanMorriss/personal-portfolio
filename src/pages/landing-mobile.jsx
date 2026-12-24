@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { Parallax, ParallaxLayer } from "@react-spring/parallax";
 import Button from "react-bootstrap/Button";
 import Image from "react-bootstrap/Image";
@@ -8,10 +8,12 @@ import Drift from "../components/drift.component";
 import Hero from "../components/hero.component";
 import ProjectLinks from "../components/projects/project-links.component";
 import ProjectTitle from "../components/projects/project-title.component";
+import SingleDevice from "../components/projects/single-device.component";
 import TechStack from "../components/tech-stack/tech-stack.component";
 import { PROFILE } from "../data/profile";
 import { PROJECTS } from "../data/projects";
 import { FLOATING_TECH, TECH } from "../data/tech";
+import World from "../world/world.component";
 
 import "./landing-mobile.styles.css";
 
@@ -21,6 +23,16 @@ const EACH_PROJECT = 1.8;
 /** How long a project's name stays at the top while the rest goes by under it. */
 const PINNED = 0.9;
 const FOOTER = FIRST_PROJECT + EACH_PROJECT * PROJECTS.length - 0.3;
+
+/** The world each part is in, run into just before it arrives. */
+const STOPS = [
+  { world: "start", from: 0 },
+  ...PROJECTS.map(({ world }, index) => ({
+    world,
+    from: FIRST_PROJECT + index * EACH_PROJECT - 0.45,
+  })),
+  { world: "summit", from: FOOTER - 0.6 },
+];
 
 /** Each logo's speed, and its place on the screen halfway to About. */
 const LOGO_DRIFTS = [
@@ -38,11 +50,12 @@ const LOGO_DRIFTS = [
 
 function LandingMobile() {
   const parallax = useRef(null);
+  const [playing, setPlaying] = useState(false);
 
   return (
-    <div className="landing-mobile">
+    <World parallax={parallax} stops={STOPS} end={FOOTER} playing={playing}>
       <Parallax pages={FOOTER + 1} ref={parallax}>
-        <Hero onSeeWork={() => parallax.current.scrollTo(FIRST_PROJECT)} />
+        <Hero playing={playing} onPlay={() => setPlaying(true)} />
 
         {FLOATING_TECH.map((key, index) => {
           const [speed, top, left] = LOGO_DRIFTS[index];
@@ -100,7 +113,6 @@ function LandingMobile() {
 
         {PROJECTS.map((project, index) => {
           const start = FIRST_PROJECT + index * EACH_PROJECT;
-          const { mobile, laptop } = project.mockups;
           return [
             <Drift
               key={`${project.title} mockup`}
@@ -108,12 +120,7 @@ function LandingMobile() {
               top={0.2}
               speed={0.1}
             >
-              <Image
-                src={mobile ?? laptop}
-                alt={`${project.title} on a ${mobile ? "phone" : "laptop"}`}
-                className="mockup-sm"
-                loading="lazy"
-              />
+              <SingleDevice project={project} />
             </Drift>,
             <Drift
               key={`${project.title} text`}
@@ -146,7 +153,7 @@ function LandingMobile() {
           <ContactLinks />
         </ParallaxLayer>
       </Parallax>
-    </div>
+    </World>
   );
 }
 

@@ -731,8 +731,9 @@ code {
   font-size: 1.2em;
 }
 
-.see-work {
+.play {
   display: block;
+  text-align: center;
   min-height: 44px;
   margin: 0 auto;
   padding: 0 1rem;
@@ -743,8 +744,11 @@ code {
   font-size: 1.8rem;
 }
 
-.see-work i {
-  margin-left: 0.4rem;
+.play i {
+  margin: 0 0.25rem;
+}
+
+.play-down {
   animation: nudge 1.8s ease-in-out infinite;
 }
 
@@ -760,8 +764,20 @@ code {
   pointer-events: none;
 }
 
+/* Behind the devices. The parallax library keeps every layer that scrolls in one group, and
+   what's pinned would otherwise be in front of it */
+.pinned-behind {
+  z-index: -1;
+}
+
+.hero-section button,
+.footer-links a {
+  pointer-events: auto;
+}
+
 .drift .project-description-sm,
-.pinned > div {
+.pinned > .project-description,
+.pinned > .project-title-sm {
   pointer-events: auto;
 }
 
