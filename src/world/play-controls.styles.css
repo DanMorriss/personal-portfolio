@@ -35,6 +35,14 @@
   box-shadow: 0 0 0 3px #1f1033;
 }
 
+/* Opens a block's link when the browser wouldn't */
+.play-tip a {
+  display: block;
+  padding: 0.5rem 0.25rem;
+  color: inherit;
+  pointer-events: auto;
+}
+
 /* No room between the buttons on a phone */
 @media (max-width: 767px) {
   .play-tip {

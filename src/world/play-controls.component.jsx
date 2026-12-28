@@ -29,8 +29,10 @@ const Key = ({ label, icon, children, ...rest }) => (
  * - `jump`: makes him jump, or missing when he can't.
  * - `launch`: throws a tennis ball for the dogs, likewise.
  * - `balls`: how many he has.
+ * - `blocked`: the `{ href, label }` of a block he's hit that the browser wouldn't open, if any.
+ * - `onOpened`: called when that's opened by hand.
  */
-const PlayControls = ({ parallax, jump, launch, balls }) => {
+const PlayControls = ({ parallax, jump, launch, balls, blocked, onOpened }) => {
   const [thrown, setThrown] = useState(false);
 
   const run = useRef({ way: 0, frame: 0 });
@@ -145,7 +147,20 @@ const PlayControls = ({ parallax, jump, launch, balls }) => {
             <span className="play-ball">{balls}</span>
           </Key>
           <p className="play-tip" role="status">
-            {balls > 0 && !thrown && "Got one! Press T or tap the ball to throw it"}
+            {blocked ? (
+              <a
+                href={blocked.href}
+                target="_blank"
+                rel="noreferrer"
+                onClick={onOpened}
+              >
+                {blocked.label} <i className="fa-solid fa-arrow-right"></i>
+              </a>
+            ) : (
+              balls > 0 &&
+              !thrown &&
+              "Got one! Press T or tap the ball to throw it"
+            )}
           </p>
         </>
       )}

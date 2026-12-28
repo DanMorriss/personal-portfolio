@@ -822,6 +822,18 @@ p.project-kind {
 .project-links .cv-button {
   min-height: 44px;
   margin: 0.75rem 0.75rem 0.75rem 0;
+  transition:
+    color 0.15s,
+    background-color 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s,
+    transform 0.15s;
+}
+
+/* Its block in the world has just been hit */
+.project-links .struck {
+  box-shadow: 0 0 0 4px #ffd23f;
+  transform: translateY(-6px);
 }
 
 .footer {

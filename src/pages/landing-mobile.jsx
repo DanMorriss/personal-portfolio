@@ -14,6 +14,7 @@ import { PROFILE } from "../data/profile";
 import { PROJECTS } from "../data/projects";
 import { FLOATING_TECH, TECH } from "../data/tech";
 import InWorld from "../world/in-world.component";
+import { makeStops } from "../world/stops";
 import World from "../world/world.component";
 
 import "./landing-mobile.styles.css";
@@ -26,14 +27,7 @@ const PINNED = 0.9;
 const FOOTER = FIRST_PROJECT + EACH_PROJECT * PROJECTS.length + 0.1;
 
 /** The world each part is in, run into just before it arrives. */
-const STOPS = [
-  { world: "start", from: 0 },
-  ...PROJECTS.map(({ world }, index) => ({
-    world,
-    from: FIRST_PROJECT + index * EACH_PROJECT - 0.45,
-  })),
-  { world: "summit", from: FOOTER - 0.6 },
-];
+const STOPS = makeStops(FIRST_PROJECT, EACH_PROJECT, FOOTER);
 
 /** Each logo's speed, and its place on the screen halfway to About. */
 const LOGO_DRIFTS = [

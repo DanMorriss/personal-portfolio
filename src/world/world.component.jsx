@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { makeBlocks } from "./blocks";
 import { COVERED, cardClip, clipTo } from "./edge";
 import { makeFetch } from "./fetch";
 import { useReducedMotion } from "../hooks/use-reduced-motion";
 import { AddCard } from "./in-world.component";
 import PlayControls from "./play-controls.component";
 import { makeSprites } from "./sprites";
+import { Struck } from "./struck";
 import { WORLDS, drawWall } from "./worlds";
 
 import "./world.styles.css";
@@ -28,6 +30,11 @@ const AWAY = 80;
 const LEAP_HIGH = 32;
 const LEAP_TIME = 620;
 
+/** How long after a block's hit its link opens, so the hit is seen, in milliseconds. */
+const OPEN_AFTER = 350;
+/** How long its button on the card is lit up. */
+const LIT_FOR = 1500;
+
 /**
  * Dan and his dogs running through a world for each part of the page, as it's scrolled. There
  * are two pictures: the sky, behind the page, and the ground, in front, so what's on the page
@@ -35,8 +42,10 @@ const LEAP_TIME = 620;
  *
  * - `parallax`: the ref of the Parallax it follows.
  * - `stops`: `{ world, from }` for each part, `from` being the screen at which it's run into.
+ *   A project also has `start`, the screen it arrives at, and `links`, for its blocks.
  * - `end`: the last screen.
- * - `playing`: whether he's being played, with controls, and tennis balls to jump for and throw.
+ * - `playing`: whether he's being played, with controls, tennis balls to jump for and throw,
+ *   and blocks to hit that open the projects.
  */
 const World = ({ parallax, stops, end, playing, children }) => {
   const behind = useRef(null);
@@ -44,6 +53,8 @@ const World = ({ parallax, stops, end, playing, children }) => {
   const game = useRef({ playing: false, jump() {}, launch() {} });
   const cards = useRef(new Map()); // what's in each world: its element, and { world, clip }
   const [balls, setBalls] = useState(0);
+  const [struck, setStruck] = useState(null);
+  const [blocked, setBlocked] = useState(null); // a link the browser wouldn't open
   const still = useReducedMotion();
   const jump = useCallback(() => game.current.jump(), []);
   const launch = useCallback(() => game.current.launch(), []);
@@ -72,7 +83,10 @@ const World = ({ parallax, stops, end, playing, children }) => {
     let place = null; // where he was, for the balls he's passed since
     let pace = 0; // how fast he's going, in pixels a second
     let threw = -Infinity;
-    const fetch = makeFetch(HURDLE_EVERY, [HOUND_BEHIND, CURLY_BEHIND]);
+    let opening = 0;
+    let unlit = 0;
+    const blocks = makeBlocks(stops, HURDLE_EVERY);
+    const fetch = makeFetch(HURDLE_EVERY, [HOUND_BEHIND, CURLY_BEHIND], blocks.isAt);
 
     const measure = () => {
       const small = window.innerWidth < 992 || window.innerHeight < 800;
@@ -83,6 +97,7 @@ const World = ({ parallax, stops, end, playing, children }) => {
       runner = Math.max(74, Math.round(width * 0.22));
       speed = width / CROSSING;
       wall = Math.round(floor - height * 0.3);
+      blocks.arrange(speed, runner);
       for (const canvas of [behind.current, front.current]) {
         canvas.width = width;
         canvas.height = height;
@@ -191,6 +206,7 @@ const World = ({ parallax, stops, end, playing, children }) => {
 
       if (game.current.playing && !calm) {
         fetch.draw(ground, cam, floor, lastPlace(), now);
+        blocks.draw(ground, cam, floor, now);
       }
 
       const waited = now - stopped;
@@ -245,6 +261,29 @@ const World = ({ parallax, stops, end, playing, children }) => {
       return facing > 0 ? next - group[0] : next - group[1];
     };
 
+    /** Opens a block's link, or offers it to be tapped if the browser won't. */
+    const open = ({ href, label }) => {
+      // Not "noopener", which would hide whether it opened
+      const tab = window.open(href, "_blank");
+      if (tab) tab.opener = null;
+      setBlocked(tab ? null : { href, label });
+    };
+
+    /** Knocks him back down from a block he's jumped into, and opens it. */
+    const strike = (from, to, now) => {
+      const t = (now - leapt) / LEAP_TIME;
+      if (t > 0.5) return; // He's on his way down
+      const block = blocks.hit(from, to, leap(now), now);
+      if (!block) return;
+      leapt = now - (1 - t) * LEAP_TIME;
+      setStruck(block.href);
+      setBlocked(null);
+      clearTimeout(opening);
+      clearTimeout(unlit);
+      opening = setTimeout(() => open(block), OPEN_AFTER);
+      unlit = setTimeout(() => setStruck(null), LIT_FOR);
+    };
+
     const tick = (now) => {
       frame = 0;
       const target = scrolled();
@@ -279,6 +318,7 @@ const World = ({ parallax, stops, end, playing, children }) => {
       pace = place === null ? 0 : ((here - place) * 1000) / passed;
       if (game.current.playing && at < end - CLIMB) {
         fetch.take(place ?? here, here, leap(now), lastPlace(), now);
+        strike(place ?? here, here, now);
       }
       if (fetch.busy()) {
         const wallAt = (end - CLIMB) * speed + runner;
@@ -340,6 +380,8 @@ const World = ({ parallax, stops, end, playing, children }) => {
     return () => {
       cancelAnimationFrame(frame);
       clearTimeout(rest);
+      clearTimeout(opening);
+      clearTimeout(unlit);
       page.removeEventListener("scroll", wake);
       window.removeEventListener("resize", resize);
       document.removeEventListener("visibilitychange", wake);
@@ -356,7 +398,9 @@ const World = ({ parallax, stops, end, playing, children }) => {
     <>
       <canvas ref={behind} className="world world-sky" aria-hidden="true" />
       <AddCard.Provider value={addCard}>
-        <div className="world-page">{children}</div>
+        <Struck.Provider value={struck}>
+          <div className="world-page">{children}</div>
+        </Struck.Provider>
       </AddCard.Provider>
       <canvas ref={front} className="world world-ground" aria-hidden="true" />
       {playing && (
@@ -365,6 +409,8 @@ const World = ({ parallax, stops, end, playing, children }) => {
           jump={still ? undefined : jump}
           launch={still ? undefined : launch}
           balls={balls}
+          blocked={blocked}
+          onOpened={() => setBlocked(null)}
         />
       )}
     </>
