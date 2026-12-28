@@ -35,6 +35,14 @@
   box-shadow: 0 0 0 3px #1f1033;
 }
 
+/* Opens a pipe's link when the browser wouldn't */
+.play-tip a {
+  display: block;
+  padding: 0.5rem 0.25rem;
+  color: inherit;
+  pointer-events: auto;
+}
+
 /* No room between the buttons on a phone */
 @media (max-width: 767px) {
   .play-tip {
@@ -42,6 +50,15 @@
     right: 0;
     bottom: calc(100% + 0.75rem);
     max-width: 12rem;
+  }
+
+  /* Beside a pipe and Dan, or above them */
+  .play-tip-small {
+    max-width: 6.5rem;
+  }
+
+  .play-tip-high {
+    bottom: calc(100% + 7rem);
   }
 }
 
@@ -77,6 +94,13 @@
   transform: translateY(1px);
 }
 
+/* So they all fit */
+@media (max-width: 379px) {
+  .play-key {
+    width: 46px;
+  }
+}
+
 /* A tennis ball, with how many he has */
 .play-ball {
   display: inline-block;
@@ -91,6 +115,7 @@
   transform: translateY(-3px);
 }
 
+.play-key[aria-disabled="true"] i,
 .play-key[aria-disabled="true"] .play-ball {
   opacity: 0.45;
 }

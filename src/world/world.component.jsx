@@ -4,8 +4,10 @@ import { COVERED, cardClip, clipTo } from "./edge";
 import { makeFetch } from "./fetch";
 import { useReducedMotion } from "../hooks/use-reduced-motion";
 import { AddCard } from "./in-world.component";
+import { PIPE, makePipes } from "./pipes";
 import PlayControls from "./play-controls.component";
 import { makeSprites } from "./sprites";
+import { Struck } from "./struck";
 import { WORLDS, drawWall } from "./worlds";
 
 import "./world.styles.css";
@@ -28,6 +30,13 @@ const AWAY = 80;
 const LEAP_HIGH = 32;
 const LEAP_TIME = 620;
 
+/** Going down a pipe, in milliseconds: standing in the middle, sinking, and staying down. */
+const SETTLE = 120;
+const SINK = 450;
+const UNDER = 350;
+/** How far down is out of sight. */
+const DEEP = 30;
+
 /**
  * Dan and his dogs running through a world for each part of the page, as it's scrolled. There
  * are two pictures: the sky, behind the page, and the ground, in front, so what's on the page
@@ -35,18 +44,24 @@ const LEAP_TIME = 620;
  *
  * - `parallax`: the ref of the Parallax it follows.
  * - `stops`: `{ world, from }` for each part, `from` being the screen at which it's run into.
+ *   A project also has `start`, the screen it arrives at, and `links`, for its pipes.
  * - `end`: the last screen.
- * - `playing`: whether he's being played, with controls, and tennis balls to jump for and throw.
+ * - `playing`: whether he's being played, with controls, tennis balls to jump for and throw,
+ *   and pipes to go down that open the projects.
  */
 const World = ({ parallax, stops, end, playing, children }) => {
   const behind = useRef(null);
   const front = useRef(null);
-  const game = useRef({ playing: false, jump() {}, launch() {} });
+  const game = useRef({ playing: false, jump() {}, launch() {}, enter() {} });
   const cards = useRef(new Map()); // what's in each world: its element, and { world, clip }
   const [balls, setBalls] = useState(0);
+  const [struck, setStruck] = useState(null);
+  const [pipe, setPipe] = useState(null); // the one he's standing on
+  const [blocked, setBlocked] = useState(null); // a link the browser wouldn't open
   const still = useReducedMotion();
   const jump = useCallback(() => game.current.jump(), []);
   const launch = useCallback(() => game.current.launch(), []);
+  const enter = useCallback(() => game.current.enter(), []);
   const addCard = useCallback((card, world) => {
     const all = cards.current;
     all.set(card, { world });
@@ -69,10 +84,15 @@ const World = ({ parallax, stops, end, playing, children }) => {
     let stopped = 0; // when they stopped
     let last = 0;
     let leapt = -Infinity; // when he was told to jump
+    let leaptFrom = 0; // and how high up he was
     let place = null; // where he was, for the balls he's passed since
     let pace = 0; // how fast he's going, in pixels a second
     let threw = -Infinity;
-    const fetch = makeFetch(HURDLE_EVERY, [HOUND_BEHIND, CURLY_BEHIND]);
+    let trip = null; // down a pipe: { pipe, time, opened }
+    let hint = true; // until he's been down one
+    const slots = [HOUND_BEHIND, CURLY_BEHIND];
+    const pipes = makePipes(stops, HURDLE_EVERY, slots);
+    const fetch = makeFetch(HURDLE_EVERY, slots, pipes.isAt);
 
     const measure = () => {
       const small = window.innerWidth < 992 || window.innerHeight < 800;
@@ -83,6 +103,7 @@ const World = ({ parallax, stops, end, playing, children }) => {
       runner = Math.max(74, Math.round(width * 0.22));
       speed = width / CROSSING;
       wall = Math.round(floor - height * 0.3);
+      pipes.arrange(speed, runner);
       for (const canvas of [behind.current, front.current]) {
         canvas.width = width;
         canvas.height = height;
@@ -112,6 +133,16 @@ const World = ({ parallax, stops, end, playing, children }) => {
     const leap = (now) => {
       const t = Math.max(0, now - leapt) / LEAP_TIME;
       return t < 1 ? LEAP_HIGH * 4 * t * (1 - t) : 0;
+    };
+
+    /** Whether there are pipes, and balls: only when he's played. */
+    const inPlay = () => game.current.playing && !still.matches;
+
+    /** How far off the ground he is at a place, from a pipe or a jump, but not a hurdle. */
+    const liftOf = (place, now) => {
+      const pipe = inPlay() ? pipes.lift(place) : 0;
+      const t = Math.min(1, (now - leapt) / LEAP_TIME);
+      return Math.max(pipe, leap(now) + leaptFrom * (1 - t * t));
     };
 
     const put = (c, { image, x, y }, atX, atY, flip) => {
@@ -189,7 +220,8 @@ const World = ({ parallax, stops, end, playing, children }) => {
       const wallX = runner + 8 + (lastRun - run) * speed;
       if (wallX < width + 30) drawWall(ground, wallX, floor, floor - wall);
 
-      if (game.current.playing && !calm) {
+      if (inPlay()) {
+        pipes.draw(ground, cam, floor, now, cam + runner, hint);
         fetch.draw(ground, cam, floor, lastPlace(), now);
       }
 
@@ -208,7 +240,8 @@ const World = ({ parallax, stops, end, playing, children }) => {
       };
       const flip = facing < 0;
       // The dogs follow him, and lead the way back, unless they're after a ball
-      const dogLift = (x) => jump(x, cam, 24, 17);
+      const dogLift = (x) =>
+        Math.max(jump(x, cam, 24, 17), inPlay() ? pipes.dogLift(cam + x) : 0);
       [
         [sprites.curly, fetch.dogs[1], 9],
         [sprites.hound, fetch.dogs[0], 0],
@@ -227,22 +260,83 @@ const World = ({ parallax, stops, end, playing, children }) => {
         const up = climbed * (floor - wall);
         put(ground, dan.climbing[Math.floor(up / 6) % 2], runner + 3, floor - up);
       } else {
-        const up = calm ? 0 : leap(now);
-        let image = running || up ? stride(dan.running, cam) : dan.standing;
+        const up = calm ? 0 : liftOf(cam + runner, now);
+        const leaping = !calm && leap(now) > 0;
+        let image = (running && !trip) || leaping ? stride(dan.running, cam) : dan.standing;
         if (now - threw < 180) image = dan.cheering;
         const over = Math.max(up, jump(runner, cam, 22, 20));
-        put(ground, image, runner, floor - over, flip);
+        const down = depth();
+        ground.save();
+        if (down) {
+          ground.beginPath();
+          ground.rect(0, 0, width, floor - PIPE);
+          ground.clip();
+        }
+        put(ground, image, runner, floor - over + down * DEEP, flip);
+        ground.restore();
       }
       fetch.drawThrown(ground, cam, floor, (place) => dogLift(place - cam));
     };
 
     /** The nearest way on, in their direction, to where nobody is halfway over a hurdle. */
-    const landing = (cam) => {
+    const pastHurdle = (cam) => {
       const group = [runner - CURLY_BEHIND - 25, runner + 23];
       const place = Math.ceil((cam + group[0]) / HURDLE_EVERY) * HURDLE_EVERY;
       const next = place - cam;
       if (!isHurdle(place) || next > group[1]) return 0;
       return facing > 0 ? next - group[0] : next - group[1];
+    };
+
+    /** The same for pipes too, or to the middle of the one he's on. */
+    const landing = (cam) => {
+      if (!inPlay()) return pastHurdle(cam);
+      const on = pipes.at(cam + runner);
+      if (on) return on.place - cam - runner;
+      let further = 0;
+      while (Math.abs(further) < HURDLE_EVERY) {
+        const past = pastHurdle(cam + further);
+        if (past) further += past;
+        else if (pipes.canStop(cam + further + runner)) break;
+        else further += facing;
+      }
+      return further;
+    };
+
+    /** Opens a pipe's link, or offers it to be tapped if the browser won't. */
+    const open = ({ href, label }) => {
+      // Not "noopener", which would hide whether it opened
+      const tab = window.open(href, "_blank");
+      if (tab) tab.opener = null;
+      setBlocked(tab ? null : { href, label });
+    };
+
+    const leave = () => {
+      trip = null;
+      setStruck(null);
+    };
+
+    /** Takes him further down the pipe, or back out of it. */
+    const travel = (passed, here, now) => {
+      // Scrolled away
+      if (pipes.at(scrolled() * speed + runner) !== trip.pipe) return leave();
+      // Once he's landed, in the middle of it
+      if (now - leapt < LEAP_TIME) return undefined;
+      if (Math.abs(trip.pipe.place - here) > 3) return undefined;
+      // Only counted while the page is seen, so he comes out when they come back to it
+      trip.time += passed;
+      if (!trip.opened && trip.time >= SETTLE + SINK) {
+        trip.opened = true;
+        open(trip.pipe);
+      }
+      return trip.time >= SETTLE + SINK + UNDER + SINK ? leave() : undefined;
+    };
+
+    /** How far down the pipe he is, from 0 to 1. */
+    const depth = () => {
+      if (!trip) return 0;
+      const down = (trip.time - SETTLE) / SINK;
+      const out = (trip.time - SETTLE - SINK - UNDER) / SINK;
+      return Math.max(0, Math.min(1, down, 1 - out));
     };
 
     const tick = (now) => {
@@ -284,6 +378,9 @@ const World = ({ parallax, stops, end, playing, children }) => {
         const wallAt = (end - CLIMB) * speed + runner;
         fetch.step(passed / 1000, here, pace, width, 6, wallAt);
       }
+      if (trip) travel(passed, here, now);
+      const resting = inPlay() && !trip && Math.abs(moved) <= 0.05;
+      setPipe((resting && at < end - CLIMB && pipes.at(here)) || null);
       setBalls(fetch.held());
       place = here;
       draw(now);
@@ -296,7 +393,7 @@ const World = ({ parallax, stops, end, playing, children }) => {
       if (frame || document.hidden) return;
       clearTimeout(rest);
       const lately = Math.max(stopped, leapt + LEAP_TIME);
-      if (fetch.busy() || performance.now() - lately < 200) {
+      if (trip || fetch.busy() || performance.now() - lately < 200) {
         frame = requestAnimationFrame(tick);
       } else {
         rest = setTimeout(() => {
@@ -313,19 +410,34 @@ const World = ({ parallax, stops, end, playing, children }) => {
     controls.jump = () => {
       const now = performance.now();
       // One jump at a time, and not up the wall
-      if (now - leapt < LEAP_TIME || at >= end - CLIMB) return;
+      if (trip || now - leapt < LEAP_TIME || at >= end - CLIMB) return;
+      leaptFrom = place === null ? 0 : liftOf(place, now);
       leapt = now;
       wake();
     };
     controls.launch = () => {
       const now = performance.now();
-      if (place === null || at >= end - CLIMB) return;
-      if (fetch.launch(place, leap(now), facing, pace, width)) {
+      if (trip || place === null || at >= end - CLIMB) return;
+      if (fetch.launch(place, liftOf(place, now), facing, pace, width)) {
         threw = now;
         wake();
       }
     };
+    controls.enter = () => {
+      if (trip || !inPlay() || place === null || at >= end - CLIMB) return false;
+      const pipe = pipes.near(place);
+      if (!pipe) return false;
+      trip = { pipe, time: 0, opened: false };
+      hint = false;
+      setStruck(pipe.href);
+      setBlocked(null);
+      // Takes the page to where he's in the middle of it
+      page.scrollTop = ((pipe.place - runner) / speed) * page.clientHeight;
+      wake();
+      return true;
+    };
     const resize = () => {
+      if (trip) leave();
       measure();
       place = null;
       wake();
@@ -356,7 +468,9 @@ const World = ({ parallax, stops, end, playing, children }) => {
     <>
       <canvas ref={behind} className="world world-sky" aria-hidden="true" />
       <AddCard.Provider value={addCard}>
-        <div className="world-page">{children}</div>
+        <Struck.Provider value={struck}>
+          <div className="world-page">{children}</div>
+        </Struck.Provider>
       </AddCard.Provider>
       <canvas ref={front} className="world world-ground" aria-hidden="true" />
       {playing && (
@@ -364,7 +478,11 @@ const World = ({ parallax, stops, end, playing, children }) => {
           parallax={parallax}
           jump={still ? undefined : jump}
           launch={still ? undefined : launch}
+          enter={still ? undefined : enter}
           balls={balls}
+          pipe={pipe}
+          blocked={blocked}
+          onOpened={() => setBlocked(null)}
         />
       )}
     </>
