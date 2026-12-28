@@ -28,11 +28,22 @@ const Key = ({ label, icon, children, ...rest }) => (
  *
  * - `jump`: makes him jump, or missing when he can't.
  * - `launch`: throws a tennis ball for the dogs, likewise.
+ * - `enter`: sends him down the pipe he's on, likewise, and returns whether he's on one.
  * - `balls`: how many he has.
- * - `blocked`: the `{ href, label }` of a block he's hit that the browser wouldn't open, if any.
+ * - `pipe`: the pipe he's standing on, if any.
+ * - `blocked`: the `{ href, label }` of a pipe he's been down that the browser wouldn't open, if any.
  * - `onOpened`: called when that's opened by hand.
  */
-const PlayControls = ({ parallax, jump, launch, balls, blocked, onOpened }) => {
+const PlayControls = ({
+  parallax,
+  jump,
+  launch,
+  enter,
+  balls,
+  pipe,
+  blocked,
+  onOpened,
+}) => {
   const [thrown, setThrown] = useState(false);
 
   const run = useRef({ way: 0, frame: 0 });
@@ -69,6 +80,10 @@ const PlayControls = ({ parallax, jump, launch, balls, blocked, onOpened }) => {
     setThrown(true);
   }, [balls, launch]);
 
+  const sink = useCallback(() => {
+    if (enter()) go(0);
+  }, [enter, go]);
+
   useEffect(() => {
     const now = run.current;
     const down = (event) => {
@@ -83,6 +98,9 @@ const PlayControls = ({ parallax, jump, launch, balls, blocked, onOpened }) => {
       } else if (jump && (key === "ArrowUp" || (key === " " && !onButton))) {
         event.preventDefault();
         if (!event.repeat) jump();
+      } else if (enter && key === "ArrowDown") {
+        event.preventDefault();
+        if (!event.repeat) sink();
       } else if (launch && key.toLowerCase() === "t") {
         if (!event.repeat) toss();
       }
@@ -99,7 +117,7 @@ const PlayControls = ({ parallax, jump, launch, balls, blocked, onOpened }) => {
       window.removeEventListener("keyup", up);
       window.removeEventListener("blur", stop);
     };
-  }, [go, jump, launch, toss]);
+  }, [go, jump, launch, toss, enter, sink]);
 
   useEffect(() => {
     const now = run.current;
@@ -139,6 +157,13 @@ const PlayControls = ({ parallax, jump, launch, balls, blocked, onOpened }) => {
             onClick={({ detail }) => !detail && jump()}
           />
           <Key
+            label={pipe ? `Go down the pipe: ${pipe.label}` : "Go down a pipe"}
+            icon="fa-arrow-down"
+            aria-disabled={!pipe}
+            onPointerDown={sink}
+            onClick={({ detail }) => !detail && sink()}
+          />
+          <Key
             label={`Throw a ball, ${balls} caught`}
             aria-disabled={!balls}
             onPointerDown={toss}
@@ -146,7 +171,10 @@ const PlayControls = ({ parallax, jump, launch, balls, blocked, onOpened }) => {
           >
             <span className="play-ball">{balls}</span>
           </Key>
-          <p className="play-tip" role="status">
+          <p
+            className={`play-tip${blocked ? " play-tip-high" : pipe ? " play-tip-small" : ""}`}
+            role="status"
+          >
             {blocked ? (
               <a
                 href={blocked.href}
@@ -156,6 +184,11 @@ const PlayControls = ({ parallax, jump, launch, balls, blocked, onOpened }) => {
               >
                 {blocked.label} <i className="fa-solid fa-arrow-right"></i>
               </a>
+            ) : pipe ? (
+              <>
+                Press <i className="fa-solid fa-arrow-down" aria-label="down"></i>{" "}
+                to go in
+              </>
             ) : (
               balls > 0 &&
               !thrown &&

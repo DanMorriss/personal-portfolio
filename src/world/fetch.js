@@ -29,10 +29,10 @@ const drawBall = (c, x, y, turned = false) => {
  * Tennis balls to jump for, one between each hurdle and the next, and a game of fetch with
  * those he's caught. Places are how far along the run something is, in pixels.
  *
- * `slots` is how far behind Dan each dog runs, and `isBlock` whether there's a block instead of a
+ * `slots` is how far behind Dan each dog runs, and `isPipe` whether there's a pipe instead of a
  * ball after a hurdle, by the hurdle's number.
  */
-export const makeFetch = (every, slots, isBlock) => {
+export const makeFetch = (every, slots, isPipe) => {
   const taken = new Map(); // when each was caught, by its number
   let held = 0;
   let ball = null; // the one that's been thrown: { place, up, along, rise, carrier }
@@ -51,7 +51,7 @@ export const makeFetch = (every, slots, isBlock) => {
       for (let n = Math.max(0, Math.ceil(low / every - 0.5)); ; n++) {
         const place = placeOf(n);
         if (place > high || place >= last) break;
-        if (taken.has(n) || isBlock(n)) continue;
+        if (taken.has(n) || isPipe(n)) continue;
         taken.set(n, now);
         held++;
       }
@@ -116,7 +116,7 @@ export const makeFetch = (every, slots, isBlock) => {
         const place = placeOf(n);
         const x = Math.round(place - cam);
         if (x > c.canvas.width + 10 || place >= last) break;
-        if (isBlock(n)) continue;
+        if (isPipe(n)) continue;
         const y = floor - HIGH;
         if (!taken.has(n)) {
           drawBall(c, x, y + Math.round(Math.sin(now / 260 + n) * 1.5));

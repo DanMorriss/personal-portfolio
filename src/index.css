@@ -830,7 +830,7 @@ p.project-kind {
     transform 0.15s;
 }
 
-/* Its block in the world has just been hit */
+/* Dan's going down its pipe in the world */
 .project-links .struck {
   box-shadow: 0 0 0 4px #ffd23f;
   transform: translateY(-6px);

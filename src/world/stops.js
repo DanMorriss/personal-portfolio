@@ -4,7 +4,7 @@ import { PROJECTS } from "../data/projects";
 const BEFORE_PROJECT = 0.45;
 const BEFORE_FOOTER = 0.6;
 
-/** A project's links, each with the word on its block. */
+/** A project's links, each with the word on its pipe. */
 const linksOf = ({ title, site, code }) =>
   [
     { word: "VISIT", href: site, label: `Visit ${title}` },
